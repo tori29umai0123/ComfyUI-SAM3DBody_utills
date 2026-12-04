@@ -1,7 +1,9 @@
 python = "3.11"
 
 [cuda]
-packages = ["torch", "torchvision", "detectron2", "torch-scatter", "torch-sparse", "torch-cluster"]
+# torch/torchvision removed: comfy-env 0.2+ pins them workspace-wide and refuses to see
+# them here. Keep only the CUDA-only wheels.
+packages = ["detectron2", "torch-scatter", "torch-sparse", "torch-cluster"]
 
 [pypi-dependencies]
 bpy = ">=4.2"

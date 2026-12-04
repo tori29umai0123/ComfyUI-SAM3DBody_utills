@@ -13,7 +13,10 @@ from pathlib import Path
 
 from comfy_env import install as comfy_install
 from comfy_env.detection import get_recommended_cuda_version
-from comfy_env.environment.cache import get_local_env_path
+try:
+    from comfy_env.environment.cache import get_local_env_path
+except ImportError:  # comfy-env >= 0.2 renamed it; used only on aarch64 Linux
+    from comfy_env.environment.cache import get_workspace_env_dir as get_local_env_path
 from comfy_env.packages.cuda_wheels import CUDA_TORCH_MAP, get_wheel_url
 
 

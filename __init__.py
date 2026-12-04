@@ -2,10 +2,25 @@
 # SPDX-License-Identifier: MIT
 """ComfyUI SAM 3D Body - Robust Full-Body Human Mesh Recovery."""
 
-from comfy_env import wrap_nodes
-from .nodes import NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS
+# comfy-env 0.2+ replaced wrap_nodes() with register_nodes(), which both discovers and
+# returns the mappings (0.1.x is no longer on PyPI). Keep the old path for 0.1.x.
+try:
+    from comfy_env import register_nodes
 
-wrap_nodes()
+    NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS = register_nodes()
+except ImportError:
+    from comfy_env import wrap_nodes
+    from .nodes import NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS
+
+    wrap_nodes()
+
+# Models that ComfyUI offloaded go back to the GPU before each worker call (comfy_env_vram.py).
+try:
+    from .comfy_env_vram import install as _install_vram_reload
+
+    _install_vram_reload()
+except Exception as _exc:
+    print(f"[SAM3DBody] VRAM reload patch failed: {_exc}")
 
 # Server routes for API endpoints
 try:

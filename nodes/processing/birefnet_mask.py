@@ -39,6 +39,8 @@ def _load_model():
     global _MODEL, _DEVICE
     with _MODEL_LOCK:
         if _MODEL is not None:
+            from .process import ensure_on_device
+            ensure_on_device(_MODEL, _DEVICE or "cpu")
             return _MODEL, _DEVICE or "cpu"
 
         import torch
