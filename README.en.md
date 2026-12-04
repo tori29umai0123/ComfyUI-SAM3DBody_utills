@@ -113,6 +113,17 @@ Blender downloads:
 - Linux/x64: https://download.blender.org/release/Blender4.1/blender-4.1.1-linux-x64.tar.xz
 - Linux/ARM: https://github.com/tori29umai0123/SAM3DBody_utills/releases/download/blender-arm64-v1.0/ARM_blender41-portable.tar.xz
 
+Right before an export, Blender is looked up in this order and the first one that exists is used:
+
+1. The path in the node's `blender_exe`
+2. The environment variable `SAM3DBODY_BLENDER_EXE` (or `BLENDER_EXE`)
+3. The path saved in `config.ini`
+4. `blender` on PATH
+5. The usual install folders, newest version first: `Program Files\Blender Foundation` on Windows, `/Applications/Blender.app` on macOS, `/opt`, `/usr/local` and `blender*` in your home folder on Linux
+
+So a Blender other than 4.1, or a workflow saved on another computer, works without editing the path.
+To fix the location (for example on a server), set `SAM3DBODY_BLENDER_EXE`; `config.ini` is then left unchanged.
+
 ### Standard installation (recommended)
 
 1. Place this repo under `C:\ComfyUI\custom_nodes\` (right under ComfyUI's `custom_nodes/`)
@@ -125,12 +136,6 @@ Blender downloads:
    ```
 
 3. Launch ComfyUI — on first run the SAM 3D Body weights (~1.5 GB) auto-download from `jetjodh/sam-3d-body-dinov3` into `<ComfyUI>/models/sam3dbody/`.
-
-> If you hit `AttributeError: 'WindowsPath' object has no attribute 'is_junction'` on Python 3.11, another `comfy-env`-using custom node has pulled in a version of `comfy-env` too new for Python 3.11. Find that other custom node and pin its `requirements.txt` to:
->
-> ```
-> comfy-env==0.1.75
-> ```
 
 ## License
 

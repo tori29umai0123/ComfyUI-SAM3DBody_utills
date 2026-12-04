@@ -112,6 +112,17 @@ Blender ダウンロード先:
 - Linux/x64: https://download.blender.org/release/Blender4.1/blender-4.1.1-linux-x64.tar.xz
 - Linux/ARM: https://github.com/tori29umai0123/SAM3DBody_utills/releases/download/blender-arm64-v1.0/ARM_blender41-portable.tar.xz
 
+Blender の場所は、書き出しの直前に次の順で探し、最初に見つかったものを使います。
+
+1. ノードの `blender_exe` に書いたパス
+2. 環境変数 `SAM3DBODY_BLENDER_EXE`（または `BLENDER_EXE`）
+3. `config.ini` に保存されたパス
+4. PATH 上の `blender`
+5. よくあるインストール先（新しい版から）：Windows は `Program Files\Blender Foundation`、macOS は `/Applications/Blender.app`、Linux は `/opt`・`/usr/local`・ホームの `blender*`
+
+Blender 4.1 以外の版を入れている場合や、別の PC で保存したワークフローを開いた場合も、書き換えずに動きます。
+サーバーなどで場所を固定したいときは `SAM3DBODY_BLENDER_EXE` を設定してください（このとき `config.ini` は書き換えません）。
+
 ### 通常インストール (推奨)
 
 1. `C:\ComfyUI\custom_nodes\` (ComfyUI の `custom_nodes/` 直下) にこのリポジトリを配置
@@ -124,11 +135,6 @@ Blender ダウンロード先:
    ```
 
 3. ComfyUI を起動 — 初回起動時に `jetjodh/sam-3d-body-dinov3` から SAM 3D Body のモデル重み (約 1.5 GB) が `<ComfyUI>/models/sam3dbody/` へ自動ダウンロードされます
-
-※python3.11系でAttributeError: 'WindowsPath' object has no attribute 'is_junction'
-というエラーが出てくる場合は、他のcomfy-envを使ったカスタムノードで、comfy-envのバージョンがpython3.11には新しすぎる為起きています。
-他のcomfy-envを使ったカスタムノードを見つけだし、そのrequirements.txtを以下に書き換えて下さい。
-comfy-env==0.1.75
 
 ## License
 
