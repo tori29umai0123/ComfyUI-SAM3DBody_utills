@@ -45,7 +45,7 @@ from .export_rigged import (
     _scale_skeleton_rest,
     _unpack_batched,
 )
-from ..preset_pack import get_blender_exe_path, set_blender_exe_path
+from ..preset_pack import get_blender_exe_path, resolve_blender_exe, set_blender_exe_path
 
 
 _UTILS_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -374,6 +374,7 @@ class SAM3DBodyExportPosedBVH:
     def export(self, model, body_preset_json, pose_json, blender_exe, output_filename):
         import folder_paths
 
+        blender_exe = resolve_blender_exe(blender_exe)
         try:
             set_blender_exe_path(blender_exe)
         except Exception as exc:
@@ -556,6 +557,7 @@ class SAM3DBodyExportAnimatedBVH:
         import folder_paths
         from ..sam_3d_body import SAM3DBodyEstimator
 
+        blender_exe = resolve_blender_exe(blender_exe)
         try:
             set_blender_exe_path(blender_exe)
         except Exception as exc:

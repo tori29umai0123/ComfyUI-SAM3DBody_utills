@@ -31,6 +31,7 @@ from PIL import Image
 
 from ..preset_pack import (
     clean_blender_exe_path,
+    find_blender_exe,
     get_blender_exe_path,
     set_blender_exe_path,
 )
@@ -137,7 +138,7 @@ class SAM3DBodyPoseEditorPlus:
         # Persist the cleaned Blender path so the in-editor FBX / BVH buttons
         # (and the next freshly-added export node) pick up the user's value.
         try:
-            set_blender_exe_path(blender_exe)
+            set_blender_exe_path(find_blender_exe(blender_exe) or blender_exe)
         except Exception as exc:
             print(f"[SAM3DBody] config.ini blender path save failed: {exc}")
 

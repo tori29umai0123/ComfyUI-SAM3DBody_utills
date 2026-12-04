@@ -23,6 +23,10 @@ Added in this revision:
 from __future__ import annotations
 
 import configparser
+import os
+import re
+import shutil
+import sys
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -171,6 +175,9 @@ def get_blender_exe_path() -> str:
     """Return the configured Blender executable path, or the project default
     if the ini hasn't been written yet. Always returns a non-empty string —
     callers can use the value directly as a subprocess argv[0]."""
+    found = find_blender_exe()
+    if found:
+        return found
     cp = _read_config()
     raw = cp.get("blender", "exe_path", fallback=_DEFAULT_BLENDER_EXE).strip()
     return raw or _DEFAULT_BLENDER_EXE
@@ -203,11 +210,106 @@ def set_blender_exe_path(path: str) -> None:
     new = clean_blender_exe_path(path)
     if not new:
         return
+    if _blender_from_env():
+        # The environment variable is the source of truth (e.g. on a server);
+        # leave the tracked config.ini untouched.
+        return
     cp = _read_config()
     cur = cp.get("blender", "exe_path", fallback="").strip()
     if cur == new:
         return
     _set_kv("blender", "exe_path", new)
+
+
+# ---------------------------------------------------------------------------
+# Finding a Blender that exists on this machine
+#
+# A workflow stores the Blender path as a plain string, so a workflow made on
+# Windows carries "C:/Program Files/..." to a Linux server, and config.ini (a
+# tracked file) is reset to the Blender 4.1 default on every update. Before
+# Blender is started, the path is therefore checked and, if it does not exist,
+# replaced by the first one that does:
+#   1. the path given to the node
+#   2. the environment variable SAM3DBODY_BLENDER_EXE (or BLENDER_EXE)
+#   3. config.ini [blender] exe_path
+#   4. `blender` on PATH
+#   5. the usual install folders (newest version first)
+# ---------------------------------------------------------------------------
+
+_BLENDER_ENV_VARS = ("SAM3DBODY_BLENDER_EXE", "BLENDER_EXE")
+
+
+def _blender_from_env() -> str:
+    for var in _BLENDER_ENV_VARS:
+        value = clean_blender_exe_path(os.environ.get(var))
+        if value:
+            return value
+    return ""
+
+
+def _version_key(path: Path) -> tuple:
+    """Sort key for ".../Blender 4.5/blender.exe" or ".../blender-4.1.1-linux-x64/blender"."""
+    numbers = re.findall(r"\d+", path.parent.name)
+    return tuple(int(n) for n in numbers[:3])
+
+
+def _installed_blenders() -> list[str]:
+    """Blender executables in the usual install folders, newest first."""
+    found: list[Path] = []
+    if sys.platform == "win32":
+        for env in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
+            base = os.environ.get(env)
+            if base:
+                found += Path(base).glob("Blender Foundation/Blender */blender.exe")
+                found += Path(base).glob("Programs/Blender Foundation/Blender */blender.exe")
+    elif sys.platform == "darwin":
+        found.append(Path("/Applications/Blender.app/Contents/MacOS/Blender"))
+    else:
+        for base in ("/opt", "/usr/local", str(Path.home()), str(Path.home() / ".local" / "opt")):
+            found += Path(base).glob("blender*/blender")
+    existing = [p for p in found if p.is_file()]
+    existing.sort(key=_version_key, reverse=True)
+    return [str(p) for p in existing]
+
+
+def _blender_candidates(preferred: str | None = None) -> list[str]:
+    cp = _read_config()
+    candidates = [
+        clean_blender_exe_path(preferred),
+        _blender_from_env(),
+        clean_blender_exe_path(cp.get("blender", "exe_path", fallback="")),
+        shutil.which("blender") or "",
+    ]
+    return [c for c in candidates if c] + _installed_blenders()
+
+
+def find_blender_exe(preferred: str | None = None) -> str:
+    """The first Blender executable that exists, trying ``preferred`` first
+    (see the order above). Returns "" when none is found."""
+    for candidate in _blender_candidates(preferred):
+        if Path(candidate).is_file():
+            return candidate
+        resolved = shutil.which(candidate)  # a bare command name such as "blender"
+        if resolved:
+            return resolved
+    return ""
+
+
+def resolve_blender_exe(preferred: str | None = None) -> str:
+    """Like ``find_blender_exe`` but raises a readable error when Blender is
+    missing, instead of a bare "file not found" from subprocess."""
+    exe = find_blender_exe(preferred)
+    if exe:
+        given = clean_blender_exe_path(preferred)
+        if given and given != exe:
+            print(f"[SAM3DBody] Blender not found at {given!r}; using {exe!r}")
+        return exe
+    tried = ", ".join(repr(c) for c in _blender_candidates(preferred)) or "(nothing)"
+    raise FileNotFoundError(
+        "[SAM3DBody] Blender was not found. Install Blender 4.1 or newer and either put its path in the "
+        "node's blender_exe field, or set the environment variable SAM3DBODY_BLENDER_EXE "
+        f"(useful on a server). Tried: {tried}"
+    )
 
 
 # Convenience constant for callers that want the hard-coded fallback

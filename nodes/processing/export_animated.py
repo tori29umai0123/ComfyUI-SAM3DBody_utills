@@ -38,7 +38,7 @@ from .export_rigged import (
     _unpack_batched,
     _scale_skeleton_rest,
 )
-from ..preset_pack import get_blender_exe_path, set_blender_exe_path
+from ..preset_pack import get_blender_exe_path, resolve_blender_exe, set_blender_exe_path
 
 
 _UTILS_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -386,6 +386,7 @@ class SAM3DBodyExportAnimatedFBX:
         import folder_paths
         from ..sam_3d_body import SAM3DBodyEstimator
 
+        blender_exe = resolve_blender_exe(blender_exe)
         try:
             set_blender_exe_path(blender_exe)
         except Exception as exc:

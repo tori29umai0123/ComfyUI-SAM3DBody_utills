@@ -52,7 +52,7 @@ from ...processing.export_bvh import (
     _run_blender_export,
     _subset_humanoid,
 )
-from ...preset_pack import clean_blender_exe_path, set_blender_exe_path
+from ...preset_pack import resolve_blender_exe, set_blender_exe_path
 
 import folder_paths  # type: ignore[import-not-found]
 
@@ -289,9 +289,7 @@ def export_person_fbx(
 ) -> str:
     """Run the rigged-FBX export pipeline for one person and return the
     absolute output path."""
-    cleaned_exe = clean_blender_exe_path(blender_exe)
-    if not cleaned_exe:
-        raise ValueError("blender_exe is empty")
+    cleaned_exe = resolve_blender_exe(blender_exe)
     try:
         set_blender_exe_path(cleaned_exe)
     except Exception as exc:  # noqa: BLE001
@@ -374,9 +372,7 @@ def export_person_bvh(
 ) -> str:
     """Run the rigged-BVH export pipeline for one person and return the
     absolute output path."""
-    cleaned_exe = clean_blender_exe_path(blender_exe)
-    if not cleaned_exe:
-        raise ValueError("blender_exe is empty")
+    cleaned_exe = resolve_blender_exe(blender_exe)
     try:
         set_blender_exe_path(cleaned_exe)
     except Exception as exc:  # noqa: BLE001

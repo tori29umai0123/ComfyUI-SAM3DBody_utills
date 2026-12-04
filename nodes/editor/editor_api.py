@@ -48,7 +48,7 @@ from .editor_app.units import read_unit_config
 from ..preset_pack import (
     DEFAULT_ADULT_HEIGHT_M as _DEFAULT_ADULT_HEIGHT_M,
     VALID_DISPLAY_UNITS as _VALID_DISPLAY_UNITS,
-    clean_blender_exe_path as _clean_blender_exe_path,
+    find_blender_exe as _find_blender_exe,
     get_blender_exe_path as _get_blender_exe_path,
     set_display_unit as _set_display_unit,
 )
@@ -777,9 +777,10 @@ async def _api_plus_export(request: web.Request, *, fmt: str) -> web.Response:
         return web.json_response(
             {"error": "plus_job_id and person_id are required"}, status=400,
         )
-    if not _clean_blender_exe_path(blender_exe):
+    if not _find_blender_exe(blender_exe):
         return web.json_response(
-            {"error": "blender_exe is required (set it on the Pose Editor + node)"},
+            {"error": "Blender was not found: set blender_exe on the Pose Editor + node "
+                      "or the environment variable SAM3DBODY_BLENDER_EXE"},
             status=400,
         )
 

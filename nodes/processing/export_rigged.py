@@ -27,7 +27,7 @@ from .process import (
 )
 
 
-from ..preset_pack import get_blender_exe_path, set_blender_exe_path
+from ..preset_pack import get_blender_exe_path, resolve_blender_exe, set_blender_exe_path
 
 _UTILS_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _BUILD_SCRIPT = os.path.join(_UTILS_ROOT, "tools", "build_rigged_fbx.py")
@@ -149,6 +149,7 @@ class SAM3DBodyExportRiggedFBX:
         # Persist the supplied Blender path so the next freshly-added export
         # node defaults to it. No-op if the value matches what's already in
         # config.ini, so re-running an existing node doesn't churn the file.
+        blender_exe = resolve_blender_exe(blender_exe)
         try:
             set_blender_exe_path(blender_exe)
         except Exception as exc:
