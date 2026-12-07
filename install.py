@@ -13,7 +13,10 @@ from pathlib import Path
 
 from comfy_env import install as comfy_install
 from comfy_env.detection import get_recommended_cuda_version
-from comfy_env.environment.cache import get_local_env_path
+try:
+    from comfy_env.environment.cache import get_local_env_path
+except ImportError:  # comfy-env >= 0.2 renamed it; used only on aarch64 Linux
+    from comfy_env.environment.cache import get_workspace_env_dir as get_local_env_path
 from comfy_env.packages.cuda_wheels import CUDA_TORCH_MAP, get_wheel_url
 
 
@@ -433,6 +436,55 @@ def _patched_install_via_pixi(cfg, node_dir, log, dry_run, is_root=True):
         shutil.rmtree(node_dir / ".pixi", ignore_errors=True)
 
 
+def _ensure_cuda_torchvision() -> None:
+    # comfy-env >= 0.2 pins torchvision through a torch -> torchvision table.
+    # When the host torch is newer than that table (comfy-env 0.4.46 knows up
+    # to torch 2.12; ComfyUI v0.46.4 ships 2.13), torchvision is left unpinned
+    # and resolves from PyPI, which is a CPU-only build on Windows. detectron2
+    # then fails on CUDA tensors (torchvision::deform_conv2d / nms). Put the
+    # matching CUDA build back from the PyTorch index. No-op when the env is
+    # already consistent, and on comfy-env 0.1.x (different env layout).
+    try:
+        from comfy_env.environment.cache import (
+            find_comfyui_dir_from_node,
+            get_env_name,
+            get_workspace_env_dir,
+        )
+    except ImportError:
+        return
+    node_dir = Path(os.path.abspath(__file__)).parent  # keep the custom_nodes-side name
+    comfyui_dir = find_comfyui_dir_from_node(node_dir)
+    if comfyui_dir is None:
+        return
+    env_dir = get_workspace_env_dir(comfyui_dir, get_env_name(node_dir, node_dir / "nodes" / "comfy-env.toml"))
+    python_path = env_dir / ("python.exe" if sys.platform == "win32" else "bin/python")
+    if not python_path.exists():
+        return
+    probe = subprocess.run(
+        [str(python_path), "-c", "import torch, torchvision; print(torch.__version__); print(torchvision.__version__)"],
+        capture_output=True, text=True,
+    )
+    if probe.returncode != 0:
+        print(f"[install] torchvision check skipped: {probe.stderr.strip().splitlines()[-1:]}")
+        return
+    torch_version, vision_version = probe.stdout.split()[:2]
+    if "+cu" not in torch_version:
+        return  # CPU / non-CUDA torch: nothing to match
+    cuda_tag = torch_version.split("+", 1)[1]
+    if vision_version.endswith("+" + cuda_tag):
+        return
+    vision_base = vision_version.split("+", 1)[0]
+    print(f"[install] torchvision {vision_version} does not match torch {torch_version}; "
+          f"installing torchvision {vision_base}+{cuda_tag}")
+    subprocess.run(
+        [sys.executable, "-m", "uv", "pip", "install", "--python", str(python_path),
+         "--no-deps", "--reinstall-package", "torchvision",
+         f"torchvision=={vision_base}+{cuda_tag}",
+         "--index-url", f"https://download.pytorch.org/whl/{cuda_tag}"],
+        check=True,
+    )
+
+
 def _apply_comfy_env_patches() -> None:
     import comfy_env.install as ce_install
     ce_install._install_via_pixi = _patched_install_via_pixi
@@ -448,6 +500,7 @@ def main() -> None:
 
     try:
         comfy_install()
+        _ensure_cuda_torchvision()
     except Exception as exc:
         if not _is_known_uv_metadata_failure(exc):
             raise
