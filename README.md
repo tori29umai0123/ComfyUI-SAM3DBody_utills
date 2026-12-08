@@ -125,11 +125,6 @@ Blender ダウンロード先:
 
 3. ComfyUI を起動 — 初回起動時に `jetjodh/sam-3d-body-dinov3` から SAM 3D Body のモデル重み (約 1.5 GB) が `<ComfyUI>/models/sam3dbody/` へ自動ダウンロードされます
 
-※python3.11系でAttributeError: 'WindowsPath' object has no attribute 'is_junction'
-というエラーが出てくる場合は、他のcomfy-envを使ったカスタムノードで、comfy-envのバージョンがpython3.11には新しすぎる為起きています。
-他のcomfy-envを使ったカスタムノードを見つけだし、そのrequirements.txtを以下に書き換えて下さい。
-comfy-env==0.1.75
-
 ## License
 
 本プロジェクトは **multi-license 構成** です。「どこが / どのライセンスか」を先に示すと次の 3 区分になります。ライセンス全文は `docs/licenses/` 配下。

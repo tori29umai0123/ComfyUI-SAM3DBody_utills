@@ -1024,6 +1024,22 @@ def _resolve_default_model_paths():
     }
 
 
+def ensure_on_device(module, device):
+    """Put a cached model back on the GPU if ComfyUI offloaded it.
+
+    comfy-env registers the worker's CUDA models with ComfyUI, and "Unload models" (or a big
+    model elsewhere) moves them to the CPU. Moving them back is done here, inside the node
+    call -- that is, inside the worker's torch.inference_mode, where they were first loaded;
+    moved from outside it, the next forward fails with "Inference tensors do not track
+    version counter"."""
+    if module is None or not str(device).startswith("cuda"):
+        return
+    first = next(module.parameters(), None)
+    if first is not None and first.device.type != "cuda":
+        print(f"[SAM3DBody] {module.__class__.__name__} was offloaded; moving it back to {device}")
+        module.to(device)
+
+
 def _load_sam3d_model(model_config):
     """
     Load SAM 3D Body model from config paths.
@@ -1062,7 +1078,9 @@ def _load_sam3d_model(model_config):
     cache_key = model_config["ckpt_path"]
 
     if cache_key in _MODEL_CACHE:
-        return _MODEL_CACHE[cache_key]
+        cached = _MODEL_CACHE[cache_key]
+        ensure_on_device(cached["model"], cached["device"])
+        return cached
 
     # Import heavy dependencies only inside worker
     from ..sam_3d_body import load_sam_3d_body
